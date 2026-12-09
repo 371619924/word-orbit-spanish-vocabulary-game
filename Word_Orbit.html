@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Word Orbit, an interactive Spanish vocabulary prototype by Mervyn Clark.">
+  <title>Word Orbit — Spanish in the night sky</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background:#141326; color:#fcf8ff; --panel:#211e37; --line:#423b5f; --muted:#c1b8dc; --accent:#ffd790; }
+    *, *::before, *::after { box-sizing:border-box; }
+    body { margin:0; min-width:280px; background:radial-gradient(ellipse at 87% 1%,#30274c,transparent 55%),#141326; }
+    .wrap { max-width:1040px; margin:auto; padding:0 42px; }
+    header { display:flex; align-items:center; justify-content:space-between; min-height:78px; gap:16px; border-bottom:1px solid var(--line); }
+    .brand { display:flex; gap:12px; align-items:center; font-weight:800; font-size:19px; letter-spacing:-.02em; }
+    .symbol { width:27px; height:27px; border:2px solid var(--accent); border-radius:50%; position:relative; flex:none; }
+    .symbol::after { content:""; position:absolute; width:27px; height:8px; border:1px solid var(--accent); border-radius:50%; transform:rotate(-29deg); top:7px; left:-2px; background:#211d34; }
+    .language, .round { font-size:12px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; font-weight:750; }
+    main { padding:40px 0 44px; }
+    .intro { margin-bottom:30px; }
+    h1 { margin:0 0 8px; font-size:clamp(37px,6vw,68px); line-height:.99; letter-spacing:-.061em; font-weight:770; }
+    p { color:var(--muted); line-height:1.49; }
+    .intro p { margin:13px 0 0; font-size:16px; }
+    .lesson { display:grid; grid-template-columns:1.12fr 1fr; gap:24px; align-items:stretch; }
+    .scene { position:relative; margin:0; height:100%; min-height:438px; overflow:hidden; border:1px solid #584875; border-radius:24px; isolation:isolate; background:#181530; }
+    canvas { display:block; width:100%; height:100%; position:absolute; inset:0; }
+    figcaption { position:absolute; bottom:0; left:0; right:0; font-size:clamp(38px,5.8vw,61px); font-weight:780; letter-spacing:-.055em; line-height:1; padding:39px 27px 27px; background:linear-gradient(transparent,#17132e 85%); }
+    .panel { border:1px solid var(--line); border-radius:24px; padding:25px; background:var(--panel); display:flex; flex-direction:column; min-width:0; }
+    .progress-row { display:flex; align-items:center; gap:14px; }
+    progress { appearance:none; flex:1; width:100%; height:7px; border:0; border-radius:999px; overflow:hidden; background:#392f51; }
+    progress::-webkit-progress-bar { background:#392f51; }
+    progress::-webkit-progress-value { background:#a991ee; }
+    progress::-moz-progress-bar { background:#a991ee; }
+    #question { margin:20px 0 15px; font-size:24px; letter-spacing:-.035em; }
+    .choices { display:grid; gap:8px; }
+    button { font:inherit; cursor:pointer; color:inherit; }
+    button:focus-visible, a:focus-visible, summary:focus-visible { outline:3px solid #fbe4a8; outline-offset:3px; }
+    .choice { display:flex; width:100%; gap:12px; align-items:center; text-align:left; padding:10px 13px; min-height:47px; border:1px solid #4b426b; background:#2b2544; border-radius:12px; font-weight:680; transition:background .2s,border-color .2s; }
+    .choice:hover:not(:disabled) { border-color:#ac8bff; background:#38305a; }
+    .choice:disabled { cursor:default; }
+    .choice span:first-child { display:grid; place-items:center; width:23px; height:23px; flex:none; border:1px solid #645582; border-radius:6px; font-size:12px; color:#dfd3f8; }
+    .choice.bad { border-color:#f8a9ab; background:#4a2c43; }
+    .choice.good { border-color:#a4f1d3; background:#254438; }
+    .feedback { color:#e7dcfa; font-size:14px; margin:12px 0 0; min-height:43px; }
+    .advance { width:100%; background:var(--accent); color:#281b28; font-weight:770; padding:12px 16px; border:0; border-radius:12px; margin-top:auto; min-height:47px; }
+    .advance:hover:not(:disabled) { background:#ffdd9e; }
+    .advance:disabled { background:#392f51; color:#bab0ce; cursor:default; }
+    .keytip { margin:10px 0 0; text-align:center; color:var(--muted); font-size:12px; }
+    details { padding:19px 0 27px; border-top:1px solid var(--line); }
+    summary { color:#ddd2f6; cursor:pointer; font-size:14px; font-weight:650; }
+    details p { max-width:650px; font-size:14px; margin:12px 0 0; }
+    [hidden] { display:none !important; }
+    @media(max-width:760px) { .wrap { padding:0 20px; } .lesson { grid-template-columns:1fr; gap:14px; } header { min-height:61px; } main { padding:27px 0 30px; } .intro { margin-bottom:19px; } .panel { padding:19px; } .scene { min-height:265px; } figcaption { padding:39px 21px 18px; } .keytip { display:none; } .feedback { min-height:43px; } }
+    @media(prefers-reduced-motion:reduce) { * { transition:none !important; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header><div class="brand"><i class="symbol" aria-hidden="true"></i>Word Orbit</div><div class="language">Spanish practice</div></header>
+    <main>
+      <div class="intro"><h1>Words in the sky</h1><p>Match six sky-themed words to their Spanish names.</p></div>
+      <section class="lesson" aria-label="Vocabulary lesson">
+        <figure class="scene"><canvas aria-hidden="true"></canvas><figcaption id="object">The moon</figcaption></figure>
+        <div class="panel">
+          <div class="progress-row"><span id="round" class="round">1 of 6</span><progress aria-label="Words completed" value="0" max="6"></progress></div>
+          <h2 id="question" tabindex="-1">What's the Spanish word?</h2>
+          <div class="choices" role="group" aria-labelledby="question"></div>
+          <p class="feedback" role="status" aria-live="polite"></p>
+          <button class="advance" type="button" disabled>Next word</button>
+          <p class="keytip">Use keys 1–3 to choose an answer.</p>
+        </div>
+      </section>
+    </main>
+    <details>
+      <summary>Word Orbit · Project notes by Mervyn Clark</summary>
+      <p>Word Orbit is a browser-based creative coding study in picture-to-word recall. A wrong answer keeps the learner on the same illustration with a short clue. A correct answer confirms the word in context. Canvas renders the six illustrations, and regular HTML controls support keyboard and assistive technology. The feedback uses text as well as color, and reduced-motion mode keeps the illustrations still.</p>
+    </details>
+    <details>
+      <summary>Linux Stereo Compositor · Graphics study</summary>
+      <p>This C++17 lab draws two 480 × 480 eye views with separate overlay offsets. It clips overlays to the viewport, alpha-blends them onto the background, and redraws the region affected as an overlay moves. In a 240-frame synthetic benchmark, both eye buffers matched the full redraw pixel for pixel and the partial redraw wrote 97.2% fewer pixels.</p>
+    </details>
+  </div>
+  <script>
+    'use strict';
+    const rounds = [
+      {id:'moon', en:'The moon', choices:['la nube','la luna','la estrella'], answer:1, clue:'It changes shape during the month.', phrase:'La luna brilla. · The moon shines.', color:'#bd9ef7'},
+      {id:'star', en:'The star', choices:['la estrella','el sol','el planeta'], answer:0, clue:'Think of a little point of light in the night.', phrase:'Una estrella brilla. · A star shines.', color:'#ffd384'},
+      {id:'sun', en:'The sun', choices:['el planeta','el cielo','el sol'], answer:2, clue:'It lights up the daytime sky.', phrase:'El sol sale. · The sun rises.', color:'#ffad7d'},
+      {id:'cloud', en:'The cloud', choices:['la luna','la nube','el cielo'], answer:1, clue:'It can bring rain.', phrase:'La nube es blanca. · The cloud is white.', color:'#b4c7fb'},
+      {id:'planet', en:'The planet', choices:['el planeta','la estrella','el sol'], answer:0, clue:'It travels in an orbit around a star.', phrase:'El planeta gira. · The planet spins.', color:'#a8e5d7'},
+      {id:'sky', en:'The sky', choices:['la nube','el sol','el cielo'], answer:2, clue:'It stretches above the whole horizon.', phrase:'El cielo es azul. · The sky is blue.', color:'#9cc6ff'}
+    ];
+    const $ = sel => document.querySelector(sel);
+    const canvas = $('canvas'), ctx = canvas.getContext('2d');
+    const object = $('#object'), question = $('#question'), choices = $('.choices');
+    const progress = $('progress'), feedback = $('.feedback'), advance = $('.advance');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let index = 0, completed = 0, clean = 0, misses = new Set(), answered = false;
+    let handle = null, burst = null;
+
+    const circle = (x,y,r) => { ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); };
+    function bubble(x,y,r,inner,edge) {
+      const gradient = ctx.createRadialGradient(x-r*.28,y-r*.34,r*.09,x,y,r);
+      gradient.addColorStop(0,inner); gradient.addColorStop(1,edge);
+      ctx.fillStyle=gradient; circle(x,y,r); ctx.fill();
+    }
+    function orbit(x,y,a,b,angle,color,dashed = false) {
+      ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=1.2;
+      if (dashed) ctx.setLineDash([1.8,5]);
+      ctx.beginPath(); ctx.ellipse(x,y,a,b,angle,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    }
+    function star(x,y,r) {
+      ctx.beginPath();
+      for(let i=0;i<8;i++) {
+        const angle=i*Math.PI/4, reach=i%2 ? r*.32 : r;
+        const a=x+Math.sin(angle)*reach, b=y+Math.cos(angle)*reach;
+        if(i===0)ctx.moveTo(a,b); else ctx.lineTo(a,b);
+      }
+      ctx.closePath(); ctx.fill();
+    }
+    function paint(now) {
+      const w=canvas.clientWidth, h=canvas.clientHeight;
+      if (!w || !h) return;
+      const dpi=Math.min(window.devicePixelRatio||1,2);
+      if (canvas.width!==Math.floor(w*dpi)||canvas.height!==Math.floor(h*dpi)) {
+        canvas.width=Math.floor(w*dpi); canvas.height=Math.floor(h*dpi);
+      }
+      ctx.setTransform(dpi,0,0,dpi,0,0);
+      const item=rounds[index], s=motion.matches?0:now/1000;
+      const size=Math.min(w,h), r=size*.17, x=w*.52, y=h*.42+Math.sin(s*1.45)*4;
+      const sky=ctx.createRadialGradient(x,y,0,x,y,Math.max(w,h)*.75);
+      sky.addColorStop(0,'#473864'); sky.addColorStop(.5,'#211b3e'); sky.addColorStop(1,'#151329');
+      ctx.fillStyle=sky; ctx.fillRect(0,0,w,h);
+      ctx.lineWidth=1; ctx.strokeStyle='#daceff13';
+      for(let k=28;k<w;k+=34) {ctx.beginPath();ctx.moveTo(k,0);ctx.lineTo(k,h);ctx.stroke();}
+      for(let k=24;k<h;k+=34) {ctx.beginPath();ctx.moveTo(0,k);ctx.lineTo(w,k);ctx.stroke();}
+      for(let k=0;k<22;k++) {
+        ctx.globalAlpha=.35+.4*(.5+.5*Math.cos(s+k));
+        ctx.fillStyle=k%4===0?'#ffdfad':'#d5c8ff';
+        star((.05+((k*37+11)%89)/100)*w,(.046+((k*41+5)%78)/100)*h,k%5===0?3.6:1.7);
+      }
+      ctx.globalAlpha=1;
+      orbit(x,y,r*1.95,r*.8,-.41,'#b8a6ee6d');
+      orbit(x,y,r*2.27,r*1.02,-.41,'#b8a6ee5a',true);
+      orbit(x,y,r*1.54,r*1.54,0,'#b8a6ee27');
+      ctx.fillStyle=item.color; circle(x+r*1.72,y-r*.44,3.5);ctx.fill();
+      const aura=ctx.createRadialGradient(x,y,r*.42,x,y,r*1.63);
+      aura.addColorStop(0,item.color+'42'); aura.addColorStop(1,item.color+'00');
+      ctx.fillStyle=aura; circle(x,y,r*1.63); ctx.fill();
+
+      if(item.id==='moon') {
+        bubble(x,y,r,'#f8e5ff','#926cc9');
+        for(const [a,b,c] of [[-.42,-.24,.17],[.38,-.28,.12],[.45,.28,.19],[-.12,.27,.27],[-.65,.27,.1],[.1,-.59,.12]]) {
+          bubble(x+r*a,y+r*b,r*c,'#bea0e9','#aa83d7');
+        }
+      } else if(item.id==='star') {
+        ctx.fillStyle='#ffdc9c'; star(x,y,r*1.13);
+        ctx.fillStyle='#fff3c7'; star(x-r*.043,y-r*.08,r*.77);
+      } else if(item.id==='sun') {
+        ctx.strokeStyle='#ffc287'; ctx.lineWidth=2.5;
+        for(let k=0;k<13;k++) { const a=k*Math.PI*2/13+s*.14; ctx.beginPath(); ctx.moveTo(x+Math.cos(a)*r*1.07,y+Math.sin(a)*r*1.07); ctx.lineTo(x+Math.cos(a)*r*1.3,y+Math.sin(a)*r*1.3); ctx.stroke(); }
+        bubble(x,y,r*.93,'#fff1aa','#ef8b69');
+      } else if(item.id==='cloud') {
+        for(const [a,b,c] of [[-.6,.2,.42],[.45,.22,.55],[.0,-.2,.69],[.72,.15,.24],[-.22,.35,.55]]) {
+          bubble(x+r*a,y+r*b,r*c,'#f5eaff','#91a6e3');
+        }
+      } else if(item.id==='planet') {
+        bubble(x,y,r,'#c6f9dd','#56827f');
+        orbit(x,y,r*1.36,r*.34,-.32,'#efd99b');
+        orbit(x,y,r*1.42,r*.46,-.32,'#a8e5d7ba');
+      } else {
+        ctx.save(); circle(x,y,r); ctx.clip();
+        bubble(x,y,r,'#d0b2e0','#416aa9');
+        bubble(x,y+r*1.22,r*.96,'#a394cd','#434579');
+        bubble(x-r*.56,y+r*1.2,r*.83,'#8bc9ec','#405394');
+        ctx.fillStyle='#ffe4b0'; star(x+r*.31,y-r*.44,r*.16); ctx.restore();
+      }
+      if(burst!==null && !motion.matches) {
+        const age=(now-burst)/550;
+        if(age>=0&&age<1) {
+          ctx.globalAlpha=1-age;ctx.fillStyle='#ffdea2';
+          for(let j=0;j<12;j++) {const a=j*Math.PI/6;star(x+Math.cos(a)*r*(.85+age),y+Math.sin(a)*r*(.85+age),3.8);}
+          ctx.globalAlpha=1;
+        }
+      }
+    }
+    function animate(now) { paint(now); handle=requestAnimationFrame(animate); }
+    function updateMotion() {
+      if(handle!==null)cancelAnimationFrame(handle);
+      handle=null;
+      if(document.hidden)return;
+      if(motion.matches)paint(0); else handle=requestAnimationFrame(animate);
+    }
+    function loadWord(focus) {
+      answered=false; misses=new Set(); choices.hidden=false;
+      object.textContent=rounds[index].en;
+      question.textContent="What's the Spanish word?";
+      feedback.textContent='';
+      $('#round').textContent=`${index+1} of ${rounds.length}`;
+      progress.value=completed; advance.disabled=true; advance.textContent='Next word';
+      choices.replaceChildren(...rounds[index].choices.map((word,i)=>{
+        const btn=document.createElement('button'), number=document.createElement('span'), label=document.createElement('span');
+        btn.type='button'; btn.className='choice'; number.textContent=String(i+1); number.setAttribute('aria-hidden','true');
+        label.textContent=word; label.lang='es'; btn.append(number,label); btn.addEventListener('click',()=>choose(i)); return btn;
+      }));
+      if(focus)question.focus();
+      if(motion.matches)paint(0);
+    }
+    function choose(i) {
+      if(answered || completed===rounds.length)return;
+      const selected=choices.children[i], item=rounds[index];
+      if(i!==item.answer) {
+        misses.add(i);selected.classList.add('bad'); feedback.textContent=`Try again. ${item.clue}`;return;
+      }
+      answered=true; completed++; if(!misses.size)clean++;
+      for(const button of choices.children)button.disabled=true;
+      selected.classList.add('good');
+      const [phrase, translation]=item.phrase.split(' · '), spanish=document.createElement('span');
+      spanish.textContent=phrase; spanish.lang='es';
+      feedback.replaceChildren(document.createTextNode('Correct! '),spanish,document.createTextNode(` ${translation}`));
+      progress.value=completed;
+      advance.disabled=false;advance.textContent=completed===rounds.length?'See results':'Next word';
+      burst=performance.now();advance.focus();
+    }
+    advance.addEventListener('click',()=>{
+      if(choices.hidden) { index=0; completed=0; clean=0; loadWord(true); return; }
+      if(completed<rounds.length) { index++; loadWord(true); return; }
+      choices.hidden=true;question.textContent='Orbit complete';object.textContent='Night sky';
+      feedback.textContent=`You matched all ${rounds.length} words, with ${clean} correct on the first try.`;
+      advance.textContent='Play again'; question.focus();
+    });
+    document.addEventListener('keydown',(event)=>{
+      if(event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
+      if(event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]'))return;
+      const number=Number(event.key);
+      if(!answered && number>=1 && number<=3 && Number.isInteger(number)) {event.preventDefault();choose(number-1);}
+    });
+    document.addEventListener('visibilitychange',updateMotion);
+    motion.addEventListener('change',updateMotion);
+    new ResizeObserver(()=>{if(motion.matches)paint(0);}).observe(canvas);
+    loadWord(false);updateMotion();
+  </script>
+</body>
+</html>
